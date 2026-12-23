@@ -1,20 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  DataWithScrollModifier,
-  ScrollModifier,
-  VirtuosoMessageList,
-  VirtuosoMessageListLicense,
-  VirtuosoMessageListMethods,
-  VirtuosoMessageListProps,
-} from '@virtuoso.dev/message-list';
+import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import { WarningCircleIcon } from '@phosphor-icons/react/dist/ssr';
 import RawLogText from '@/shared/components/RawLogText';
-import {
-  INITIAL_TOP_ITEM,
-  InitialDataScrollModifier,
-  ScrollToBottomModifier as ScrollToLastItem,
-} from '@/shared/lib/virtuoso-modifiers';
 import type { PatchType } from 'shared/types';
 
 export type LogEntry = Extract<
@@ -30,31 +18,31 @@ export interface VirtualizedProcessLogsProps {
   currentMatchIndex: number;
 }
 
-type LogEntryWithKey = LogEntry & { key: string; originalIndex: number };
-
 interface SearchContext {
   searchQuery: string;
   matchIndices: number[];
   currentMatchIndex: number;
 }
 
-const computeItemKey: VirtuosoMessageListProps<
-  LogEntryWithKey,
-  SearchContext
->['computeItemKey'] = ({ data }) => data.key;
+// Appends this large get an explicit jump to the last line, because
+// followOutput alone can stop short while Virtuoso measures the new rows.
+const LARGE_BURST = 10;
 
-const ItemContent: VirtuosoMessageListProps<
-  LogEntryWithKey,
-  SearchContext
->['ItemContent'] = ({ data, context }) => {
-  const isMatch = context.matchIndices.includes(data.originalIndex);
+const computeItemKey = (index: number) => `log-${index}`;
+
+const itemContent = (
+  index: number,
+  entry: LogEntry,
+  context: SearchContext
+) => {
+  const isMatch = context.matchIndices.includes(index);
   const isCurrentMatch =
-    context.matchIndices[context.currentMatchIndex] === data.originalIndex;
+    context.matchIndices[context.currentMatchIndex] === index;
 
   return (
     <RawLogText
-      content={data.content}
-      channel={data.type === 'STDERR' ? 'stderr' : 'stdout'}
+      content={entry.content}
+      channel={entry.type === 'STDERR' ? 'stderr' : 'stdout'}
       className="text-sm px-4 py-1"
       linkifyUrls
       searchQuery={isMatch ? context.searchQuery : undefined}
@@ -71,45 +59,29 @@ export function VirtualizedProcessLogs({
   currentMatchIndex,
 }: VirtualizedProcessLogsProps) {
   const { t } = useTranslation('tasks');
-  const [channelData, setChannelData] =
-    useState<DataWithScrollModifier<LogEntryWithKey> | null>(null);
-  const messageListRef = useRef<VirtuosoMessageListMethods<
-    LogEntryWithKey,
-    SearchContext
-  > | null>(null);
-  const hasInitializedRef = useRef(false);
+  const [items, setItems] = useState<LogEntry[]>([]);
+  const [atBottom, setAtBottom] = useState(true);
+  const virtuosoRef = useRef<VirtuosoHandle>(null);
+  const prevLengthRef = useRef(0);
   const prevCurrentMatchRef = useRef<number | undefined>(undefined);
-  const isAtBottomRef = useRef(true);
 
+  // Batch rapid log updates into at most one render every 100ms.
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      const logsWithKeys: LogEntryWithKey[] = logs.map((entry, index) => ({
-        ...entry,
-        key: `log-${index}`,
-        originalIndex: index,
-      }));
-
-      // Use InitialDataScrollModifier (with purgeItemSizes) only on the
-      // very first data load. For all subsequent updates, use ScrollToLastItem
-      // which always jumps to the end — unlike auto-scroll-to-bottom which
-      // only follows if the viewport is already at the bottom.
-      let scrollModifier: ScrollModifier | null = null;
-      if (!hasInitializedRef.current && logs.length > 0) {
-        hasInitializedRef.current = true;
-        scrollModifier = InitialDataScrollModifier;
-      } else if (isAtBottomRef.current) {
-        scrollModifier = ScrollToLastItem;
-      }
-
-      if (scrollModifier) {
-        setChannelData({ data: logsWithKeys, scrollModifier });
-      } else {
-        setChannelData({ data: logsWithKeys });
-      }
-    }, 100);
-
+    const timeoutId = setTimeout(() => setItems(logs), 100);
     return () => clearTimeout(timeoutId);
   }, [logs]);
+
+  // While the user is at the bottom, stay on the last line after big bursts.
+  useEffect(() => {
+    const grewBy = items.length - prevLengthRef.current;
+    prevLengthRef.current = items.length;
+    if (grewBy >= LARGE_BURST && atBottom) {
+      const lastIndex = items.length - 1;
+      requestAnimationFrame(() => {
+        virtuosoRef.current?.scrollToIndex({ index: lastIndex, align: 'end' });
+      });
+    }
+  }, [items.length, atBottom]);
 
   // Scroll to current match when it changes
   useEffect(() => {
@@ -119,7 +91,7 @@ export function VirtualizedProcessLogs({
       currentMatchIndex !== prevCurrentMatchRef.current
     ) {
       const logIndex = matchIndices[currentMatchIndex];
-      messageListRef.current?.scrollToItem({
+      virtuosoRef.current?.scrollToIndex({
         index: logIndex,
         align: 'center',
         behavior: 'smooth',
@@ -156,23 +128,22 @@ export function VirtualizedProcessLogs({
   };
 
   return (
-    <div className="virtuoso-license-wrapper h-full overflow-hidden">
-      <VirtuosoMessageListLicense
-        licenseKey={import.meta.env.VITE_PUBLIC_REACT_VIRTUOSO_LICENSE_KEY}
-      >
-        <VirtuosoMessageList<LogEntryWithKey, SearchContext>
-          ref={messageListRef}
+    <div className="h-full overflow-hidden">
+      {items.length > 0 && (
+        <Virtuoso<LogEntry, SearchContext>
+          ref={virtuosoRef}
           className="h-full"
-          data={channelData}
+          data={items}
           context={context}
-          initialLocation={INITIAL_TOP_ITEM}
-          onScroll={(location) => {
-            isAtBottomRef.current = location.isAtBottom;
-          }}
           computeItemKey={computeItemKey}
-          ItemContent={ItemContent}
+          itemContent={itemContent}
+          initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
+          // Follow new output only while the user is at the bottom.
+          atBottomStateChange={setAtBottom}
+          followOutput={atBottom ? 'auto' : false}
+          increaseViewportBy={{ top: 0, bottom: 600 }}
         />
-      </VirtuosoMessageListLicense>
+      )}
     </div>
   );
 }
