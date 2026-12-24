@@ -79,7 +79,6 @@ COPY crates/relay-webrtc/Cargo.toml crates/relay-webrtc/Cargo.toml
 COPY crates/relay-ws/Cargo.toml crates/relay-ws/Cargo.toml
 COPY crates/review/Cargo.toml crates/review/Cargo.toml
 COPY crates/server/Cargo.toml crates/server/Cargo.toml
-COPY crates/server-info/Cargo.toml crates/server-info/Cargo.toml
 COPY crates/services/Cargo.toml crates/services/Cargo.toml
 COPY crates/tauri-app/Cargo.toml crates/tauri-app/Cargo.toml
 COPY crates/trusted-key-auth/Cargo.toml crates/trusted-key-auth/Cargo.toml
@@ -104,7 +103,6 @@ COPY crates/relay-webrtc/ crates/relay-webrtc/
 COPY crates/relay-ws/ crates/relay-ws/
 COPY crates/review/ crates/review/
 COPY crates/server/ crates/server/
-COPY crates/server-info/ crates/server-info/
 COPY crates/services/ crates/services/
 COPY crates/trusted-key-auth/ crates/trusted-key-auth/
 COPY crates/utils/ crates/utils/

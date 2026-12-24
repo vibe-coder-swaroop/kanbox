@@ -1,72 +1,69 @@
-<p align="center">
-  <a href="https://vibekanban.com">
-    <picture>
-      <source srcset="packages/public/vibe-kanban-logo-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset="packages/public/vibe-kanban-logo.svg" media="(prefers-color-scheme: light)">
-      <img src="packages/public/vibe-kanban-logo.svg" alt="Vibe Kanban Logo">
-    </picture>
-  </a>
-</p>
+# Kanbox
 
-<p align="center">Get 10X more out of Claude Code, Gemini CLI, Codex, Amp and other coding agents...</p>
-<p align="center">
-  <a href="https://www.npmjs.com/package/vibe-kanban"><img alt="npm" src="https://img.shields.io/npm/v/vibe-kanban?style=flat-square" /></a>
-  <a href="https://github.com/BloopAI/vibe-kanban/blob/main/.github/workflows/publish.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/BloopAI/vibe-kanban/.github%2Fworkflows%2Fpublish.yml" /></a>
-  <a href="https://deepwiki.com/BloopAI/vibe-kanban"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
-</p>
+**Run many coding agents in parallel, each on its own branch, and review every change before it merges.**
 
-<h1 align="center">
-  <strong>Vibe Kanban is sunsetting.</strong>
-  <a href="https://www.vibekanban.com/blog/shutdown">Read the announcement.</a>
-</h1>
+Kanbox is a self-hosted workspace for Claude Code, Codex, Gemini CLI, OpenCode, GitHub Copilot, Amp, Cursor and other coding agents. Plan work as issues, start a workspace per task, watch the agents work, then review the diffs and merge.
+
+> Kanbox is a fork of [Vibe Kanban](https://github.com/BloopAI/vibe-kanban) by BloopAI, which is being sunset. It is maintained independently and is not affiliated with or endorsed by BloopAI.
+
+[![Test](https://github.com/vibe-coder-swaroop/kanbox/actions/workflows/test.yml/badge.svg)](https://github.com/vibe-coder-swaroop/kanbox/actions/workflows/test.yml)
 
 ![](packages/public/vibe-kanban-screenshot-overview.png)
 
-## Overview
+## Features
 
-In a world where software engineers spend most of their time planning and reviewing coding agents, the most impactful way to ship more is to get faster at planning and review.
-
-Vibe Kanban is built for this. Use kanban issues to plan work, either privately or with your team. When you're ready to begin, create workspaces where coding agents can execute.
-
-- **Plan with kanban issues** — create, prioritise, and assign issues on a kanban board
-- **Run coding agents in workspaces** — each workspace gives an agent a branch, a terminal, and a dev server
-- **Review diffs and leave inline comments** — send feedback directly to the agent without leaving the UI
-- **Preview your app** — built-in browser with devtools, inspect mode, and device emulation
-- **Switch between 10+ coding agents** — Claude Code, Codex, Gemini CLI, GitHub Copilot, Amp, Cursor, OpenCode, Droid, CCR, and Qwen Code
-- **Create pull requests and merge** — open PRs with AI-generated descriptions, review on GitHub, and merge
+- **Plan with kanban issues**: create, prioritise and assign issues on a board. Issues need the [self-hosted server](#self-hosting).
+- **Run coding agents in workspaces**: each workspace gives an agent its own branch, a terminal and a dev server.
+- **Review diffs and leave inline comments**: send feedback to the agent without leaving the UI.
+- **Preview your app**: built-in browser with devtools, inspect mode and device emulation.
+- **Switch between 10+ coding agents**: Claude Code, Codex, Gemini CLI, GitHub Copilot, Amp, Cursor, OpenCode, Droid, CCR and Qwen Code.
+- **Create pull requests and merge**: open PRs with AI-written descriptions, review on GitHub, then merge.
 
 ![](packages/public/vibe-kanban-screenshot-workspace.png)
 
-One command. Describe the work, review the diff, ship it.
+## Roadmap
+
+Kanbox is heading towards a security-first control plane for coding agents:
+
+- **Sandboxed runs**: each agent works in its own sandbox, with network access limited to what it needs.
+- **Key-safe LLM gateway**: agents get a short-lived per-run token instead of your real API keys, with per-run budgets and usage metering.
+- **Policies and approvals**: rules for delegation, merges and spending.
+
+## Changes from Vibe Kanban
+
+- Removed BloopAI's hosted-cloud deploy and release workflows.
+- Replaced the commercial `@virtuoso.dev/message-list` with the free `react-virtuoso`.
+- Removed the private `billing` dependency, so the self-hosted server builds without access to BloopAI's private repositories.
+- Removed the unused `server-info` crate.
+
+## Getting started
+
+Kanbox isn't on npm yet: `npx vibe-kanban` installs upstream Vibe Kanban, not this fork. Run it from source:
 
 ```bash
-npx vibe-kanban
+git clone https://github.com/vibe-coder-swaroop/kanbox.git
+cd kanbox
+pnpm i
+pnpm run dev
 ```
 
+Sign in to the coding agents you want to use first; see [supported coding agents](docs/supported-coding-agents.mdx). Prerequisites and other commands are under [Development](#development).
 
-## Installation
+## Self-hosting
 
-Make sure you have authenticated with your favourite coding agent. A full list of supported coding agents can be found in the [docs](https://vibekanban.com/docs/supported-coding-agents). Then in your terminal run:
-
-```bash
-npx vibe-kanban
-```
+Kanban issues, projects and team features need the self-hosted server in [`crates/remote`](crates/remote). See the [self-hosting guide](docs/self-hosting/overview.mdx) to deploy it with Docker.
 
 ## Documentation
 
-Head to the [website](https://vibekanban.com/docs) for the latest documentation and user guides.
-
-## Self-Hosting
-
-Want to host your own Vibe Kanban Cloud instance? See our [self-hosting guide](https://vibekanban.com/docs/self-hosting/deploy-docker).
-
-## Support
-
-We use [GitHub Discussions](https://github.com/BloopAI/vibe-kanban/discussions) for feature requests. Please open a discussion to create a feature request. For bugs please open an issue on this repo.
+The docs live in [`docs/`](docs). Upstream's site at [vibekanban.com/docs](https://vibekanban.com/docs) mostly still applies while it stays online.
 
 ## Contributing
 
-We would prefer that ideas and changes are first raised with the core team via [GitHub Discussions](https://github.com/BloopAI/vibe-kanban/discussions) or [Discord](https://discord.gg/AC4nwVtJM3), where we can discuss implementation details and alignment with the existing roadmap. Please do not open PRs without first discussing your proposal with the team.
+Issues and pull requests are welcome. Before opening a PR, run `pnpm run check`, `pnpm run lint` and `cargo test --workspace`.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE). Kanbox is based on [Vibe Kanban](https://github.com/BloopAI/vibe-kanban) by BloopAI, also licensed under Apache 2.0.
 
 ## Development
 
@@ -173,4 +170,4 @@ When running Vibe Kanban on a remote server (e.g., via systemctl, Docker, or clo
 
 When configured, the "Open in VSCode" buttons will generate URLs like `vscode://vscode-remote/ssh-remote+user@host/path` that open your local editor and connect to the remote server.
 
-See the [documentation](https://vibekanban.com/docs/settings/general) for detailed setup instructions.
+See the [documentation](docs/settings/general.mdx) for detailed setup instructions.

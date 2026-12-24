@@ -30,7 +30,6 @@ ENV_FILES=("$ROOT/.env.release" "$ROOT/.env")
 IMAGE="vibe-kanban-release-cross"
 PLATFORMS=(macos-arm64 macos-x64 linux-x64 linux-arm64 windows-x64 windows-arm64)
 BINARIES=(vibe-kanban vibe-kanban-mcp vibe-kanban-review)
-REQUIRED_ENV=(VITE_PUBLIC_REACT_VIRTUOSO_LICENSE_KEY)
 # The hosted cloud (api/cloud/relay.vibekanban.com) has shut down, so releases
 # build in no cloud address. Self-hosters set VK_SHARED_API_BASE and
 # VK_SHARED_RELAY_API_BASE when they run the app. These are exported as empty
@@ -130,10 +129,6 @@ resolve_env() {
 
 load_env() {
   local name
-  for name in "${REQUIRED_ENV[@]}"; do
-    resolve_env "$name"
-    [[ -n "${!name:-}" ]] || die "$name is not set (environment, .env.release or .env)"
-  done
   for name in "${CLOUD_ENV[@]}"; do
     export "$name="
   done
@@ -143,7 +138,6 @@ load_env() {
   export SQLX_OFFLINE=true
 
   echo "Build settings:"
-  echo "  VITE_PUBLIC_REACT_VIRTUOSO_LICENSE_KEY: set"
   echo "  cloud address: none (self-hosters set VK_SHARED_API_BASE at runtime)"
   echo "  analytics and crash reporting: off (always, for releases)"
 }
@@ -237,9 +231,6 @@ build_cross() {
   docker build -t "$IMAGE" --build-arg RUST_TOOLCHAIN="$toolchain" scripts/release
   mkdir -p "$OUT/build"
   local env_args=() name
-  for name in "${REQUIRED_ENV[@]}"; do
-    env_args+=(-e "$name")
-  done
   for name in "${CLOUD_ENV[@]}"; do
     env_args+=(-e "$name=")
   done
