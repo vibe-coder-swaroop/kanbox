@@ -1,0 +1,62 @@
+name: Fork maintenance (temporary)
+
+on:
+  push:
+    branches:
+      - chore/fork-cleanup
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PATCH_URL: https://backend.composio.dev/api/v3/sl/nz-PTdFVfD
+      PATCH_SHA256: b7488f05314a011de54bbf66fcd42653a47b84412bc3934dc9887900699d93c4
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Apply the cleanup patch
+        run: |
+          curl -fsSL "$PATCH_URL" -o "$RUNNER_TEMP/change.patch"
+          echo "$PATCH_SHA256  $RUNNER_TEMP/change.patch" | sha256sum -c -
+          git apply --index "$RUNNER_TEMP/change.patch"
+          git status --short
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Update pnpm-lock.yaml
+        run: pnpm install --lockfile-only
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install || rustup show
+
+      - name: Update crates/remote/Cargo.lock and format Rust
+        run: |
+          cargo metadata --format-version 1 --manifest-path crates/remote/Cargo.toml > /dev/null
+          cargo fmt --all --manifest-path crates/remote/Cargo.toml
+
+      - name: Verify
+        run: |
+          cargo metadata --locked --format-version 1 --manifest-path crates/remote/Cargo.toml > /dev/null
+          cargo metadata --locked --format-version 1 --manifest-path crates/relay-tunnel/Cargo.toml > /dev/null
+          cargo metadata --locked --format-version 1 > /dev/null
+          if grep -q 'name = "billing"' crates/remote/Cargo.lock; then echo "billing is still in crates/remote/Cargo.lock"; exit 1; fi
+          if grep -q 'virtuoso.dev/message-list' pnpm-lock.yaml; then echo "message-list is still in pnpm-lock.yaml"; exit 1; fi
+          pnpm install --frozen-lockfile --ignore-scripts
+          git status --short
+          git diff --cached --stat
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove private billing, paid list leftovers and server-info; rename README to Kanbox" -m "Applied the reviewed cleanup patch and regenerated pnpm-lock.yaml and crates/remote/Cargo.lock."
+          git push origin HEAD:refs/heads/chore/fork-cleanup
