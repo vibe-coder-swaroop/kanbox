@@ -29,7 +29,6 @@ COPY crates/relay-hosts/Cargo.toml crates/relay-hosts/Cargo.toml
 COPY crates/relay-protocol/Cargo.toml crates/relay-protocol/Cargo.toml
 COPY crates/relay-webrtc/Cargo.toml crates/relay-webrtc/Cargo.toml
 COPY crates/relay-ws/Cargo.toml crates/relay-ws/Cargo.toml
-COPY crates/server-info/Cargo.toml crates/server-info/Cargo.toml
 COPY crates/utils/Cargo.toml crates/utils/Cargo.toml
 COPY crates/git/Cargo.toml crates/git/Cargo.toml
 COPY crates/git-host/Cargo.toml crates/git-host/Cargo.toml

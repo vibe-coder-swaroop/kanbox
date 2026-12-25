@@ -39,8 +39,7 @@ is read-only now but still serving. Leave it alone so they keep working.
 
 4. Build-time values come from the environment, then `.env.release`, then
    `.env`. Only the lines the script needs are read, so other secrets in `.env`
-   stay out of it. Required:
-   - `VITE_PUBLIC_REACT_VIRTUOSO_LICENSE_KEY` (the log viewer needs it)
+   stay out of it. No build-time values are required.
 
    `VK_SHARED_API_BASE`, `VK_SHARED_RELAY_API_BASE` and
    `VITE_VK_SHARED_API_BASE` are no longer used, and can stay in `.env` for
